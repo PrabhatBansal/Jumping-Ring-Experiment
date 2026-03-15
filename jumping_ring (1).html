@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elihu Thomson — Jumping Ring</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+:root {
+  --bg:#06080f; --surface:#0d1117; --s2:#161b22;
+  --border:#21262d; --b2:#30363d;
+  --accent:#58a6ff; --green:#3fb950; --gold:#e3b341; --red:#f78166;
+  --tp:#e6edf3; --ts:#8b949e; --tm:#484f58;
+}
+body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--tp); overflow-x:hidden; }
+::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:var(--bg)} ::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+
+nav {
+  position:fixed;top:0;left:0;right:0;z-index:9999;height:54px;
+  background:rgba(6,8,15,.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 5%;
+}
+.nav-logo{font-family:'Space Mono',monospace;font-size:.7rem;color:var(--accent);letter-spacing:2px}
+.nav-links{display:flex;gap:28px}
+.nav-links a{font-family:'Space Mono',monospace;font-size:.65rem;color:var(--ts);text-decoration:none;letter-spacing:1px;text-transform:uppercase;transition:color .2s}
+.nav-links a:hover{color:var(--tp)}
+@media(max-width:600px){.nav-links{display:none}}
+
+/* HERO */
+#home{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:80px 5% 60px;position:relative;overflow:hidden;text-align:center}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:55px 55px;opacity:.25;mask-image:radial-gradient(ellipse 70% 60% at 50% 50%,black,transparent)}
+.hero-chip{font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:3px;color:var(--green);background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);padding:5px 14px;border-radius:20px;margin-bottom:24px;text-transform:uppercase}
+.hero-title{font-family:'DM Serif Display',serif;font-size:clamp(2.6rem,6vw,5.2rem);line-height:1.08;letter-spacing:-1px;margin-bottom:10px}
+.hero-title em{color:var(--accent);font-style:italic}
+.hero-sub{font-family:'Space Mono',monospace;color:var(--ts);font-size:.72rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:48px}
+.hero-stats{display:flex;gap:44px;flex-wrap:wrap;justify-content:center}
+.stat{text-align:center;position:relative}
+.stat+.stat::before{content:'';position:absolute;left:-22px;top:10%;height:80%;width:1px;background:var(--border)}
+.stat-val{font-family:'Space Mono',monospace;font-size:1.9rem;font-weight:700;color:var(--tp)}
+.stat-lbl{font-size:.65rem;color:var(--tm);letter-spacing:1px;margin-top:4px}
+.scroll-cue{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);font-family:'Space Mono',monospace;font-size:.58rem;color:var(--tm);letter-spacing:2px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:bob 2s ease-in-out infinite}
+.scroll-cue::after{content:'↓';color:var(--accent);font-size:.9rem}
+@keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(7px)}}
+
+/* SECTIONS */
+section{padding:90px 5%}
+.sec-lbl{font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:3px;color:var(--tm);text-transform:uppercase;margin-bottom:10px}
+.sec-title{font-family:'DM Serif Display',serif;font-size:clamp(1.9rem,4vw,3rem);line-height:1.15;margin-bottom:40px}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;transition:border-color .2s}
+.card:hover{border-color:var(--b2)}
+.card-ttl{font-family:'Space Mono',monospace;font-size:.68rem;letter-spacing:2px;text-transform:uppercase;color:var(--ts);margin-bottom:18px;display:flex;align-items:center;gap:9px}
+.card-ttl::before{content:'';display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;flex-shrink:0}
+.body-txt{color:var(--ts);font-size:.88rem;line-height:1.78}
+.body-txt strong{color:var(--tp);font-weight:500}
+
+.t-grid{display:grid;grid-template-columns:1fr;gap:22px}
+@media(min-width:860px){.t-grid{grid-template-columns:1fr 1fr}.t-wide{grid-column:1/-1}}
+
+/* LAWS */
+.law-list{display:flex;flex-direction:column;gap:14px}
+.law{background:var(--s2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:16px 18px}
+.law-name{font-family:'Space Mono',monospace;font-size:.62rem;color:var(--accent);letter-spacing:1px;margin-bottom:5px;text-transform:uppercase}
+.law-formula{font-family:'Space Mono',monospace;font-size:1.05rem;color:var(--green);font-weight:700;margin-bottom:7px}
+.law-desc{font-size:.8rem;color:var(--ts);line-height:1.65}
+
+/* DERIVATION */
+.derivation{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:20px 22px;margin-top:14px}
+.deriv-title{font-family:'Space Mono',monospace;font-size:.65rem;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px}
+.step{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.step:last-child{margin-bottom:0}
+.step-num{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--tm);background:var(--border);border-radius:4px;padding:3px 7px;flex-shrink:0;margin-top:2px}
+.step-body{font-size:.82rem;color:var(--ts);line-height:1.65}
+.step-body .eq{font-family:'Space Mono',monospace;color:var(--green);display:block;margin:4px 0;font-size:.88rem}
+.step-body strong{color:var(--tp)}
+
+/* TABLE */
+.mat-table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:.7rem;margin-top:12px}
+.mat-table th{color:var(--tm);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);letter-spacing:1px;text-transform:uppercase}
+.mat-table td{padding:9px 10px;border-bottom:1px solid var(--border);color:var(--ts)}
+.mat-table tr:last-child td{border-bottom:none}
+.mat-table tr:hover td{background:var(--s2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.6rem;letter-spacing:1px}
+.bg{background:rgba(63,185,80,.15);color:var(--green)}.bb{background:rgba(88,166,255,.15);color:var(--accent)}.br{background:rgba(247,129,102,.15);color:var(--red)}
+
+/* PHASE WRAP */
+.phase-wrap{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:14px}
+.phase-lbl{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--tm);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+
+/* 3D SECTION */
+#model{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:0}
+.lab-header{padding:60px 5% 24px}
+.lab-wrap{display:grid;grid-template-columns:1fr}
+@media(min-width:860px){.lab-wrap{grid-template-columns:1fr 340px}}
+
+/* CANVAS CONTAINER — explicit 520px height so Three.js always gets real px */
+#c3d-container{
+  position:relative;
+  width:100%;
+  height:520px;
+  background:#000;
+  overflow:hidden;
+}
+#c3d-container canvas{position:absolute;top:0;left:0;width:100%!important;height:100%!important}
+.hint3d{position:absolute;bottom:12px;left:14px;z-index:10;font-family:'Space Mono',monospace;font-size:.56rem;color:rgba(255,255,255,.22);letter-spacing:1px;pointer-events:none}
+
+/* PANEL */
+.ctrl-panel{background:var(--s2);border-left:1px solid var(--border);padding:24px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+@media(max-width:860px){.ctrl-panel{border-left:none;border-top:1px solid var(--border)}}
+.panel-ttl{font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:2px;color:var(--tm);text-transform:uppercase;margin-bottom:10px}
+.ctrl-grp{display:flex;flex-direction:column;gap:8px}
+.ctrl-row{display:flex;justify-content:space-between;align-items:center}
+.ctrl-name{font-family:'Space Mono',monospace;font-size:.68rem;color:var(--ts)}
+.ctrl-val{font-family:'Space Mono',monospace;font-size:.68rem;color:var(--accent);background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.2);padding:2px 9px;border-radius:4px;min-width:58px;text-align:center}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--border);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;background:var(--accent);border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(88,166,255,.5)}
+select{width:100%;padding:9px 11px;background:var(--surface);border:1px solid var(--border);border-radius:7px;color:var(--tp);font-family:'Space Mono',monospace;font-size:.7rem;outline:none;cursor:pointer}
+select:focus{border-color:var(--accent)}
+
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.di{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:11px}
+.di-lbl{font-family:'Space Mono',monospace;font-size:.55rem;color:var(--tm);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.di-val{font-family:'Space Mono',monospace;font-size:.9rem;font-weight:700}
+.c-blue{color:var(--accent)}.c-green{color:var(--green)}.c-gold{color:var(--gold)}.c-red{color:var(--red)}
+
+.status{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:9px 13px;font-family:'Space Mono',monospace;font-size:.63rem;display:flex;align-items:center;gap:8px}
+.s-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.st-idle .s-dot{background:var(--tm)}.st-idle{color:var(--tm)}
+.st-active .s-dot{background:var(--green);animation:pdot 1.2s ease-in-out infinite}.st-active{color:var(--green)}
+@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
+
+.btn-main{width:100%;padding:13px;background:var(--accent);color:#000;border:none;border-radius:7px;font-family:'Space Mono',monospace;font-size:.7rem;letter-spacing:2px;text-transform:uppercase;font-weight:700;cursor:pointer;transition:all .15s}
+.btn-main:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(88,166,255,.4)}
+.btn-main:active{transform:none}
+.btn-main:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-sec{width:100%;padding:9px;background:transparent;color:var(--ts);border:1px solid var(--border);border-radius:7px;font-family:'Space Mono',monospace;font-size:.68rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.btn-sec:hover{border-color:var(--ts);color:var(--tp)}
+
+#waveCanvas{width:100%;height:70px;display:block;border-radius:5px;background:var(--surface)}
+
+.fi{opacity:0;transform:translateY(20px);transition:opacity .55s ease,transform .55s ease}
+.fi.vis{opacity:1;transform:none}
+
+footer{border-top:1px solid var(--border);padding:36px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.f-l,.f-r{font-family:'Space Mono',monospace;font-size:.62rem;color:var(--tm)}
+.f-r{text-align:right;line-height:1.7}
+@media(max-width:600px){footer{flex-direction:column}.f-r{text-align:center}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo"> NS 1004 </div>
+  <div class="nav-links">
+    <a href="#home">Overview</a>
+    <a href="#theory">Theory</a>
+    <a href="#model">Simulation</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section id="home">
+  <div class="hero-grid"></div>
+  <div class="hero-chip">Electromagnetic Induction </div>
+  <h1 class="hero-title">Elihu Thomson's<br><em>Jumping Ring</em></h1>
+  <p class="hero-sub">Interactive 3D Simulation &amp; Theory</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-val">1887</div><div class="stat-lbl">Year Discovered</div></div>
+    <div class="stat"><div class="stat-val">50 Hz</div><div class="stat-lbl">AC Frequency</div></div>
+    <div class="stat"><div class="stat-val">3</div><div class="stat-lbl">Laws Demonstrated</div></div>
+    <div class="stat"><div class="stat-val">Al</div><div class="stat-lbl">Optimal Material</div></div>
+  </div>
+  <div class="scroll-cue">SCROLL</div>
+</section>
+
+<!-- ═══ THEORY ═══ -->
+<section id="theory">
+  <div class="sec-lbl">Physics · Background</div>
+  <h2 class="sec-title">The Science Behind<br>the Experiment</h2>
+
+  <div class="t-grid">
+
+    <!-- History card -->
+    <div class="card fi">
+      <div class="card-ttl">Historical Context</div>
+      <p class="body-txt">
+        The Jumping Ring was first publicly demonstrated by <strong>Elihu Thomson</strong> in 1887.
+        Thomson, an American electrical engineer and co-founder of General Electric, used this
+        apparatus to prove that electromagnetic induction can produce <strong>mechanical force</strong> —
+        the core principle behind every AC induction motor ever built.
+      </p>
+      <br>
+      <p class="body-txt">
+        An aluminium ring placed loosely over an energised solenoid's iron core <strong>leaps upward
+        violently</strong> and hovers at an equilibrium height when AC current is maintained.
+        Pre-cooling the ring in liquid nitrogen (−196 °C) can produce jumps up to
+        <strong>30× higher</strong> than at room temperature.
+      </p>
+      <!-- SVG schematic -->
+      <div style="background:#000;border-radius:10px;padding:10px;margin-top:16px;overflow:hidden">
+        <svg viewBox="0 0 420 210" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block">
+          <rect width="420" height="210" fill="#000"/>
+          <!-- core -->
+          <rect x="194" y="18" width="32" height="170" rx="5" fill="#b0b8c8" opacity=".9"/>
+          <text x="210" y="11" fill="#8b949e" font-family="monospace" font-size="9" text-anchor="middle">Iron Core</text>
+          <!-- coil bands -->
+          <g stroke="#b56a1e" stroke-width="4.5" fill="none" opacity=".85">
+            <line x1="168" y1="118" x2="252" y2="118"/><line x1="168" y1="128" x2="252" y2="128"/>
+            <line x1="168" y1="138" x2="252" y2="138"/><line x1="168" y1="148" x2="252" y2="148"/>
+            <line x1="168" y1="158" x2="252" y2="158"/><line x1="168" y1="168" x2="252" y2="168"/>
+            <line x1="168" y1="178" x2="252" y2="178"/>
+          </g>
+          <text x="210" y="198" fill="#8b949e" font-family="monospace" font-size="9" text-anchor="middle">Solenoid Coil (AC)</text>
+          <!-- ring -->
+          <ellipse cx="210" cy="63" rx="42" ry="11" fill="none" stroke="#58a6ff" stroke-width="5.5"/>
+          <text x="268" y="66" fill="#58a6ff" font-family="monospace" font-size="9">Al Ring</text>
+          <!-- B field arrows -->
+          <g stroke="#3fb950" stroke-width="1.5" fill="none" opacity=".75">
+            <line x1="210" y1="178" x2="210" y2="82"/><polygon points="210,74 206,86 214,86" fill="#3fb950"/>
+            <line x1="200" y1="173" x2="200" y2="84"/><polygon points="200,76 196,88 204,88" fill="#3fb950" opacity=".45"/>
+            <line x1="220" y1="173" x2="220" y2="84"/><polygon points="220,76 216,88 224,88" fill="#3fb950" opacity=".45"/>
+          </g>
+          <text x="136" y="128" fill="#3fb950" font-family="monospace" font-size="8" text-anchor="middle">B field ↑</text>
+          <!-- repulsion arrow -->
+          <line x1="210" y1="52" x2="210" y2="26" stroke="#f78166" stroke-width="2.5"/>
+          <polygon points="210,18 205,30 215,30" fill="#f78166"/>
+          <text x="268" y="36" fill="#f78166" font-family="monospace" font-size="9">Force (repulsive) ↑</text>
+          <!-- induced current -->
+          <text x="144" y="62" fill="#e3b341" font-family="monospace" font-size="8" text-anchor="middle">I_induced</text>
+          <path d="M162,55 Q150,63 162,71" stroke="#e3b341" stroke-width="1.5" fill="none"/>
+          <polygon points="162,71 157,66 167,65" fill="#e3b341"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Laws -->
+    <div class="card fi">
+      <div class="card-ttl">Governing Laws</div>
+      <div class="law-list">
+        <div class="law">
+          <div class="law-name">01 — Faraday's Law of Induction</div>
+          <div class="law-formula">ε = − dΦ_B / dt</div>
+          <div class="law-desc">A changing magnetic flux Φ_B through the ring induces EMF ε. The faster the flux changes (higher frequency, higher voltage), the greater the induced EMF and therefore the larger the induced current.</div>
+        </div>
+        <div class="law">
+          <div class="law-name">02 — Lenz's Law</div>
+          <div class="law-formula">I_ring ∝ −ΔΦ_B</div>
+          <div class="law-desc">Induced current flows to oppose the flux increase. The ring's field points downward (opposing the solenoid's upward field), so by mutual repulsion the ring is driven upward.</div>
+        </div>
+        <div class="law">
+          <div class="law-name">03 — Ampère Force Law</div>
+          <div class="law-formula">F = I (L × B)</div>
+          <div class="law-desc">A current-carrying conductor in a magnetic field feels a force. The ring carries induced current I in field B — the cross product gives a net upward mechanical force.</div>
+        </div>
+        <div class="law" style="border-left-color:var(--gold)">
+          <div class="law-name" style="color:var(--gold)">04 — Phase Lag (Critical Insight)</div>
+          <div class="law-formula" style="color:var(--gold)">φ = arctan(ωL/R)</div>
+          <div class="law-desc">The ring's inductance causes its current to lag behind the solenoid current by ~90°. This phase difference produces a <strong style="color:var(--tp)">sustained non-zero average force</strong>. Without it, forces would cancel over each AC cycle.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Derivation + material table — full width -->
+    <div class="card t-wide fi">
+      <div class="card-ttl">Mathematical Derivation &amp; Material Analysis</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start" class="inner-two">
+        <div>
+          <div class="derivation">
+            <div class="deriv-title">Step-by-Step Force Derivation</div>
+            <div class="step">
+              <span class="step-num">01</span>
+              <div class="step-body"><strong>Mutual Inductance M</strong> between solenoid and ring:
+                <span class="eq">M = μ₀ · N · A_ring / l</span>
+                N = turns, A_ring = ring cross-section, l = solenoid length.
+              </div>
+            </div>
+            <div class="step">
+              <span class="step-num">02</span>
+              <div class="step-body"><strong>Induced EMF</strong> from solenoid current I_s = I₀ sin(ωt):
+                <span class="eq">ε = −M · dI_s/dt = −M · I₀ · ω · cos(ωt)</span>
+              </div>
+            </div>
+            <div class="step">
+              <span class="step-num">03</span>
+              <div class="step-body"><strong>Ring current</strong> (with ring resistance R and self-inductance L_r):
+                <span class="eq">I_r = ε / √(R² + ω²L_r²) · sin(ωt − φ)</span>
+                Phase lag: φ = arctan(ωL_r / R)
+              </div>
+            </div>
+            <div class="step">
+              <span class="step-num">04</span>
+              <div class="step-body"><strong>Time-averaged upward force</strong>:
+                <span class="eq">⟨F⟩ = (M · I₀² · ω · sin φ) / (2√(R² + ω²L_r²))</span>
+                Non-zero only when φ ≠ 0°, i.e., ring has finite resistance.
+              </div>
+            </div>
+            <div class="step">
+              <span class="step-num">05</span>
+              <div class="step-body"><strong>Equilibrium jump height</strong> where ⟨F⟩ = mg:
+                <span class="eq">h ∝ (σ / ρ) · V²</span>
+                Higher conductivity σ and lower density ρ → greater height. This is why <strong>Al beats Cu</strong> despite Cu having higher σ — Al is 3× less dense.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="body-txt" style="margin-bottom:14px">
+            Jump height scales with <strong>σ/ρ</strong> (conductivity-to-density ratio).
+            Cooling Al in liquid nitrogen reduces its resistance ~10×, massively boosting
+            induced current and launch force.
+          </p>
+
+          <table class="mat-table">
+            <thead><tr><th>Material</th><th>σ (MS/m)</th><th>ρ (g/cm³)</th><th>σ/ρ</th><th>Jump</th></tr></thead>
+            <tbody>
+              <tr><td>Aluminium (RT)</td><td>37.7</td><td>2.70</td><td>14.0</td><td><span class="badge bg">HIGH</span></td></tr>
+              <tr><td>Copper (RT)</td><td>59.6</td><td>8.96</td><td>6.6</td><td><span class="badge bb">MEDIUM</span></td></tr>
+              <tr><td>Cryo-Al (LN₂)</td><td>~400</td><td>2.70</td><td>148</td><td><span class="badge bg">VERY HIGH</span></td></tr>
+              <tr><td>Plastic</td><td>≈ 0</td><td>1.20</td><td>0</td><td><span class="badge br">NONE</span></td></tr>
+            </tbody>
+          </table>
+
+          <div class="phase-wrap">
+            <div class="phase-lbl">AC Phase — Solenoid vs Ring Current</div>
+            <canvas id="waveCanvas"></canvas>
+            <div style="display:flex;gap:18px;margin-top:8px">
+              <span style="font-family:'Space Mono',monospace;font-size:.58rem;color:#58a6ff">── Solenoid I</span>
+              <span style="font-family:'Space Mono',monospace;font-size:.58rem;color:#3fb950">── Ring I (lagging ~90°)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ 3D LAB ═══ -->
+<section id="model">
+  <div class="lab-header">
+    <div class="sec-lbl">Interactive Simulation</div>
+    <h2 class="sec-title" style="margin-bottom:0">3D Laboratory</h2>
+  </div>
+  <div class="lab-wrap">
+    <!-- Fixed-height container — renderer always gets real pixel dimensions -->
+    <div id="c3d-container">
+      <div class="hint3d">DRAG TO ROTATE · SCROLL TO ZOOM</div>
+    </div>
+    <!-- Controls -->
+    <div class="ctrl-panel">
+      <div>
+        <div class="panel-ttl">Parameters</div>
+        <div class="ctrl-grp">
+          <div class="ctrl-row"><span class="ctrl-name">Voltage</span><span class="ctrl-val" id="dVolt">115 V</span></div>
+          <input type="range" id="rVolt" min="5" max="45" value="20" oninput="onVolt(this.value)">
+        </div>
+        <div class="ctrl-grp" style="margin-top:14px">
+          <div class="ctrl-row"><span class="ctrl-name">Frequency</span><span class="ctrl-val" id="dFreq">50 Hz</span></div>
+          <input type="range" id="rFreq" min="10" max="100" value="50" oninput="document.getElementById('dFreq').textContent=this.value+' Hz'">
+        </div>
+        <div class="ctrl-grp" style="margin-top:14px">
+          <span class="ctrl-name" style="display:block;margin-bottom:8px">Ring Material</span>
+          <select id="sMat" onchange="onMat()">
+            <option value="1.0,Aluminium,4611327,4611327">Aluminium (Room Temp)</option>
+            <option value="0.55,Copper,11573555,13421772">Copper (Room Temp)</option>
+            <option value="2.8,Cryo-Aluminium LN2,8978414,65484">Cryo-Aluminium (LN₂)</option>
+            <option value="0.0,Plastic (Insulator),6710940,0">Plastic (Insulator)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="panel-ttl">Live Readouts</div>
+        <div class="data-grid">
+          <div class="di"><div class="di-lbl">Induced EMF</div><div class="di-val c-blue" id="dEmf">— V</div></div>
+          <div class="di"><div class="di-lbl">Net Force</div><div class="di-val c-green" id="dForce">— N</div></div>
+          <div class="di"><div class="di-lbl">Ring Height</div><div class="di-val c-gold" id="dHeight">0.0 cm</div></div>
+          <div class="di"><div class="di-lbl">Peak Velocity</div><div class="di-val c-red" id="dVel">0.0 m/s</div></div>
+        </div>
+      </div>
+      <div class="status st-idle" id="statusBar">
+        <div class="s-dot"></div>
+        <span id="statusTxt">SYSTEM IDLE — READY</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        <button class="btn-main" id="btnPulse" onclick="doJump()">▶ PULSE MAGNET</button>
+        <button class="btn-sec" onclick="doReset(true)">↺ RESET</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="f-l">ELIHU THOMSON JUMPING RING </div>
+  <div class="f-r"> Faraday · Lenz · Ampère</div>
+</footer>
+
+<script>
+/* ══ WAVEFORM ══ */
+function drawWave(){
+  var cv=document.getElementById('waveCanvas');
+  if(!cv||!cv.parentElement) return;
+  var W=Math.max(cv.parentElement.clientWidth-32,200), H=70;
+  cv.width=W; cv.height=H;
+  var ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  var mid=H/2, amp=H*.36;
+  ctx.beginPath(); ctx.strokeStyle='#58a6ff'; ctx.lineWidth=2;
+  for(var x=0;x<W;x++){
+    var y=mid-Math.sin((x/W)*Math.PI*4)*amp;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.beginPath(); ctx.strokeStyle='#3fb950'; ctx.lineWidth=2;
+  var lag=Math.PI*.55;
+  for(var x=0;x<W;x++){
+    var y=mid-Math.sin((x/W)*Math.PI*4-lag)*amp*.65;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+window.addEventListener('resize',drawWave);
+setTimeout(drawWave,400);
+
+/* ══ THREE.JS — runs after full DOM load ══ */
+window.addEventListener('load', function(){
+  var container = document.getElementById('c3d-container');
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x06080f);
+  scene.fog = new THREE.FogExp2(0x06080f, 0.038);
+
+  var W=container.clientWidth, H=container.clientHeight;
+  var camera = new THREE.PerspectiveCamera(42, W/H, 0.1, 500);
+  camera.position.set(6, 3, 13);
+
+  var renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  // insert canvas as first child (before the hint div)
+  container.insertBefore(renderer.domElement, container.firstChild);
+
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.minDistance = 4;
+  controls.maxDistance = 28;
+  controls.maxPolarAngle = Math.PI * 0.85;
+  controls.target.set(0, 1, 0);
+
+  /* LIGHTS */
+  scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+  var key = new THREE.DirectionalLight(0xffffff, 0.9);
+  key.position.set(8,18,8); key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024); scene.add(key);
+  var fill = new THREE.PointLight(0x58a6ff, 1.1, 22);
+  fill.position.set(-5,2,5); scene.add(fill);
+  var rim = new THREE.PointLight(0x3fb950, 0.7, 18);
+  rim.position.set(4,10,-6); scene.add(rim);
+  var ringGL = new THREE.PointLight(0x00d4ff, 0, 7); scene.add(ringGL);
+  var coilGL = new THREE.PointLight(0xff8800, 0, 8);
+  coilGL.position.y=-2; scene.add(coilGL);
+
+  /* GLOW SPRITE helper */
+  function makeSprite(colorStr, sz){
+    var c=document.createElement('canvas'); c.width=c.height=128;
+    var cx=c.getContext('2d');
+    var g=cx.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,colorStr); g.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle=g; cx.fillRect(0,0,128,128);
+    var mat=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+    var s=new THREE.Sprite(mat); s.scale.set(sz,sz,1); return s;
+  }
+  var coilSpr=makeSprite('rgba(255,140,0,0.35)',5);
+  coilSpr.position.y=-2; coilSpr.material.opacity=0; scene.add(coilSpr);
+  var ringSpr=makeSprite('rgba(0,212,255,0.6)',2.5);
+  ringSpr.material.opacity=0; scene.add(ringSpr);
+
+  /* FLOOR GRID */
+  var grid=new THREE.GridHelper(40,40,0x21262d,0x161b22);
+  grid.position.y=-4.1; scene.add(grid);
+
+  /* BASE PLATFORM */
+  var base=new THREE.Mesh(
+    new THREE.CylinderGeometry(2.3,2.5,0.4,48),
+    new THREE.MeshStandardMaterial({color:0x1c1c2e,metalness:.5,roughness:.6})
+  );
+  base.position.y=-3.85; base.receiveShadow=true; scene.add(base);
+  var bRing=new THREE.Mesh(
+    new THREE.TorusGeometry(2.05,0.045,8,64),
+    new THREE.MeshStandardMaterial({color:0x58a6ff,emissive:0x58a6ff,emissiveIntensity:.7})
+  );
+  bRing.rotation.x=Math.PI/2; bRing.position.y=-3.62; scene.add(bRing);
+
+  /* IRON CORE */
+  var core=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.27,0.27,10,32),
+    new THREE.MeshStandardMaterial({color:0xb8c4d0,metalness:.88,roughness:.15})
+  );
+  core.position.y=1; core.castShadow=true; scene.add(core);
+  // top cap
+  var topCap=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.33,0.27,0.22,32),
+    new THREE.MeshStandardMaterial({color:0xd0d8e0,metalness:.9,roughness:.1})
+  );
+  topCap.position.y=6.11; scene.add(topCap);
+
+  /* SOLENOID — 22 individual copper windings */
+  var coilMat=new THREE.MeshStandardMaterial({color:0xb06010,metalness:.4,roughness:.5});
+  for(var i=0;i<22;i++){
+    var w=new THREE.Mesh(new THREE.TorusGeometry(0.75,0.09,8,32),coilMat);
+    w.rotation.x=Math.PI/2; w.position.y=-3.5+i*0.17;
+    scene.add(w);
+  }
+  // outer housing (backside shell)
+  var housing=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.9,0.9,3.9,32,1,true),
+    new THREE.MeshStandardMaterial({color:0x1a1000,metalness:.1,roughness:.95,side:THREE.BackSide})
+  );
+  housing.position.y=-1.6; scene.add(housing);
+  // end flanges
+  var flG=new THREE.CylinderGeometry(1.02,1.02,0.12,32);
+  var flM=new THREE.MeshStandardMaterial({color:0x2a1a05,metalness:.3,roughness:.7});
+  [-3.62,0.42].forEach(function(y){var f=new THREE.Mesh(flG,flM);f.position.y=y;scene.add(f)});
+
+  /* THE RING */
+  var ringMat=new THREE.MeshStandardMaterial({
+    color:new THREE.Color(0x58a6ff),
+    emissive:new THREE.Color(0x58a6ff),
+    emissiveIntensity:0.25,
+    metalness:.88, roughness:.12
+  });
+  var ringMesh=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.085,20,100), ringMat);
+  ringMesh.rotation.x=Math.PI/2; ringMesh.castShadow=true;
+  scene.add(ringMesh);
+  var RING_REST=-0.9;
+  ringMesh.position.y=RING_REST;
+
+  /* FIELD PARTICLES */
+  var PC=150, pPos=new Float32Array(PC*3), pSpd=[], pPhi=[];
+  for(var i=0;i<PC;i++){
+    var a=Math.random()*Math.PI*2, r=0.3+Math.random()*1.6;
+    pPos[i*3]=Math.cos(a)*r; pPos[i*3+1]=-4+Math.random()*12; pPos[i*3+2]=Math.sin(a)*r;
+    pSpd.push(0.018+Math.random()*.035); pPhi.push(Math.random()*Math.PI*2);
+  }
+  var pGeo=new THREE.BufferGeometry();
+  pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+  var pMat=new THREE.PointsMaterial({color:0x58a6ff,size:0.055,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  scene.add(new THREE.Points(pGeo,pMat));
+
+  /* PHYSICS */
+  var vel=0, gravity=-0.013, fieldI=0, isJumping=false, peakV=0;
+  var clock=new THREE.Clock();
+
+  function animate(){
+    requestAnimationFrame(animate);
+    var t=clock.getElapsedTime();
+    controls.update();
+
+    // particles
+    if(fieldI>0.02){
+      var pa=pGeo.attributes.position.array;
+      for(var i=0;i<PC;i++){
+        pa[i*3+1]+=pSpd[i]*fieldI*2.2;
+        if(pa[i*3+1]>6.5) pa[i*3+1]=-4;
+      }
+      pGeo.attributes.position.needsUpdate=true;
+      pMat.opacity=Math.min(fieldI*.75,.75);
+    } else {
+      if(pMat.opacity>.005) pMat.opacity*=.94;
+    }
+
+    // coil glow
+    var cg=fieldI*(0.55+0.45*Math.sin(t*10));
+    coilSpr.material.opacity=cg*.55;
+    coilGL.intensity=cg*.8;
+
+    // ring physics
+    if(isJumping){
+      vel+=gravity;
+      ringMesh.position.y+=vel;
+      if(Math.abs(vel)>peakV) peakV=Math.abs(vel);
+
+      ringSpr.position.copy(ringMesh.position);
+      ringSpr.material.opacity=Math.min(fieldI*.7,.7);
+      ringMat.emissiveIntensity=0.25+fieldI*.6;
+      ringGL.position.copy(ringMesh.position);
+      ringGL.intensity=fieldI*1.8;
+
+      var hcm=((ringMesh.position.y-RING_REST)*14).toFixed(1);
+      document.getElementById('dHeight').textContent=hcm+' cm';
+      document.getElementById('dVel').textContent=(peakV*30).toFixed(1)+' m/s';
+
+      if(ringMesh.position.y<=RING_REST){
+        ringMesh.position.y=RING_REST; vel=0; isJumping=false;
+        fieldI*=0.15; setStatus('RING SETTLED — READY','st-idle');
+      }
+    } else {
+      if(fieldI>0.01) fieldI*=.97;
+    }
+    // subtle core emission
+    core.material.emissive=new THREE.Color(0.05,0.07,0.12);
+    core.material.emissiveIntensity=0.03+0.015*Math.sin(t*1.8);
+
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  window.addEventListener('resize',function(){
+    var nW=container.clientWidth, nH=container.clientHeight;
+    camera.aspect=nW/nH; camera.updateProjectionMatrix();
+    renderer.setSize(nW,nH);
+  });
+
+  /* ── UI helpers (exposed globally) ── */
+  function refreshReadouts(){
+    var pv=document.getElementById('rVolt').value/45;
+    var parts=document.getElementById('sMat').value.split(',');
+    var cf=parseFloat(parts[0]);
+    var volt=Math.round(50+pv*180);
+    document.getElementById('dEmf').textContent=cf>0?(volt*0.18*cf).toFixed(1)+' V':'— V';
+    document.getElementById('dForce').textContent=cf>0?(pv*cf*12.4).toFixed(1)+' N':'0.0 N';
+  }
+
+  window.onVolt=function(v){
+    document.getElementById('dVolt').textContent=Math.round(50+(v/45)*180)+' V';
+    refreshReadouts();
+  };
+
+  window.onMat=function(){
+    var parts=document.getElementById('sMat').value.split(',');
+    var cf=parseFloat(parts[0]);
+    ringMat.color.set(parseInt(parts[2]));
+    ringMat.emissive.set(parseInt(parts[3]));
+    ringMat.emissiveIntensity=cf>0?0.25:0;
+    refreshReadouts();
+  };
+
+  window.doJump=function(){
+    var pv=document.getElementById('rVolt').value/45;
+    var parts=document.getElementById('sMat').value.split(',');
+    var cf=parseFloat(parts[0]);
+    if(cf===0){ setStatus('INSULATOR — NO INDUCED CURRENT','st-idle'); return; }
+    doReset(false);
+    setTimeout(function(){
+      vel=pv*cf*0.31; peakV=0; fieldI=pv; isJumping=true;
+      setStatus('ENERGISED — '+parts[1].toUpperCase(),'st-active');
+      document.getElementById('btnPulse').disabled=true;
+      setTimeout(function(){document.getElementById('btnPulse').disabled=false;},2200);
+    },80);
+  };
+
+  window.doReset=function(showStatus){
+    vel=0; peakV=0; fieldI=0; isJumping=false;
+    ringMesh.position.y=RING_REST;
+    pMat.opacity=0; coilSpr.material.opacity=0;
+    ringSpr.material.opacity=0; ringGL.intensity=0;
+    ringMat.emissiveIntensity=0.25;
+    document.getElementById('dHeight').textContent='0.0 cm';
+    document.getElementById('dVel').textContent='0.0 m/s';
+    if(showStatus!==false) setStatus('SYSTEM IDLE — READY','st-idle');
+  };
+
+  function setStatus(msg,cls){
+    var b=document.getElementById('statusBar');
+    b.className='status '+cls;
+    document.getElementById('statusTxt').textContent=msg;
+  }
+
+  onMat(); refreshReadouts();
+
+}); // end load
+
+/* ══ FADE IN on scroll ══ */
+document.addEventListener('DOMContentLoaded',function(){
+  var obs=new IntersectionObserver(function(entries){
+    entries.forEach(function(e,i){
+      if(e.isIntersecting) setTimeout(function(){e.target.classList.add('vis');},i*90);
+    });
+  },{threshold:.08});
+  document.querySelectorAll('.fi').forEach(function(el){obs.observe(el);});
+
+  /* responsive inner-two grid */
+  function fixInner(){
+    document.querySelectorAll('.inner-two').forEach(function(el){
+      el.style.gridTemplateColumns=window.innerWidth<700?'1fr':'1fr 1fr';
+    });
+  }
+  window.addEventListener('resize',fixInner); fixInner();
+});
+</script>
+</body>
+</html>
